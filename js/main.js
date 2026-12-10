@@ -261,9 +261,11 @@ function init3D(){
   points.forEach((p,i)=>{const o=objectiveMeshes[i];o.group.position.set(p.x-10,0,p.y-6);o.ring.material.color.set(p.owner===1?0xe45151:p.owner===2?0x4b9de8:0xd9c27e);o.beacon.material.color.copy(o.ring.material.color)});
   renderer.render(scene,camera);
  }};
- stage.addEventListener('pointerdown',e=>{orbit.drag=true;orbit.lastX=e.clientX;orbit.lastY=e.clientY;stage.setPointerCapture(e.pointerId)});
- stage.addEventListener('pointermove',e=>{if(!orbit.drag)return;orbit.yaw-=(e.clientX-orbit.lastX)*.008;orbit.pitch=clamp(orbit.pitch+(e.clientY-orbit.lastY)*.006,.28,1.35);orbit.lastX=e.clientX;orbit.lastY=e.clientY});
- stage.addEventListener('pointerup',()=>orbit.drag=false);stage.addEventListener('pointercancel',()=>orbit.drag=false);
+ const activePointers=new Map();let pinchStart=0;
+ stage.addEventListener('pointerdown',e=>{activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});stage.setPointerCapture(e.pointerId);if(activePointers.size===1){orbit.drag=true;orbit.lastX=e.clientX;orbit.lastY=e.clientY}else if(activePointers.size===2){const pts=[...activePointers.values()];pinchStart=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);orbit.drag=false}});
+ stage.addEventListener('pointermove',e=>{if(!activePointers.has(e.pointerId))return;activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size>=2){const pts=[...activePointers.values()],d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(pinchStart)orbit.distance=clamp(orbit.distance+(pinchStart-d)*.025,9,27);pinchStart=d;return}if(!orbit.drag)return;orbit.yaw-=(e.clientX-orbit.lastX)*.008;orbit.pitch=clamp(orbit.pitch+(e.clientY-orbit.lastY)*.006,.28,1.35);orbit.lastX=e.clientX;orbit.lastY=e.clientY});
+ const stopPointer=e=>{activePointers.delete(e.pointerId);if(activePointers.size<2)pinchStart=0;orbit.drag=activePointers.size===1;if(orbit.drag){const p=[...activePointers.values()][0];orbit.lastX=p.x;orbit.lastY=p.y}};
+ stage.addEventListener('pointerup',stopPointer);stage.addEventListener('pointercancel',stopPointer);
  stage.addEventListener('wheel',e=>{orbit.distance=clamp(orbit.distance+e.deltaY*.012,9,27);e.preventDefault()},{passive:false});
  window.addEventListener('resize',()=>three&&three.resize());
  const hint=document.createElement('div');hint.className='three-hint';hint.textContent='GLISSER POUR TOURNER · PINCER / ZOOMER';stage.appendChild(hint);
