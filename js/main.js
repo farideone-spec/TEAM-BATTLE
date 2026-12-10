@@ -1,7 +1,8 @@
 (()=>{
 'use strict';
 const canvas=document.getElementById('battlefield'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id),W=20,H=12;
-let state,paused=false,speed=1,last=0,war=1,intermission=0;\nconst players=[];
+let state,paused=false,speed=1,last=0,war=1,intermission=0;
+const players=[];
 const red='#e45151',blue='#4b9de8',rand=(a,b)=>Math.random()*(b-a)+a,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const terrain=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){let n=Math.sin(x*1.7+y*.8)*Math.cos(y*1.3-x*.4);terrain.push({x,y,k:n>.62?'brush':n<-.67?'rock':'grass'})}
 const points=[{x:6,y:3,owner:0,progress:0},{x:10,y:2,owner:0,progress:0},{x:13,y:5,owner:0,progress:0},{x:10,y:9,owner:0,progress:0},{x:6,y:8,owner:0,progress:0}];
