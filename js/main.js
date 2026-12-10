@@ -22,14 +22,122 @@ state.redTerritory=points.filter(p=>p.owner===1).length;state.blueTerritory=poin
 let r=state.units.filter(u=>u.team==='red'&&u.alive).length,b=state.units.filter(u=>u.team==='blue'&&u.alive).length;
 if(state.redTerritory===5||b===0||state.duration>240)end(state.redTerritory>state.blueTerritory||r>b?'red':'blue');if(state.blueTerritory===5||r===0)end(state.blueTerritory>state.redTerritory||b>r?'blue':'red')}
 function base(x,y,team,cw,ch){let px=x*cw,py=y*ch;ctx.fillStyle=team==='red'?'#782f30':'#24577b';ctx.fillRect(px-cw*.7,py-ch*.8,cw*1.4,ch*1.6);ctx.strokeStyle=team==='red'?red:blue;ctx.lineWidth=2;ctx.strokeRect(px-cw*.7,py-ch*.8,cw*1.4,ch*1.6);ctx.fillStyle='#e5e9df';ctx.font='bold '+Math.max(8,cw*.24)+'px Arial';ctx.textAlign='center';ctx.fillText(team==='red'?'R':'B',px,py+3)}
-function draw(){let rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),w=Math.floor(rect.width*dpr),h=Math.floor(rect.height*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}ctx.setTransform(dpr,0,0,dpr,0,0);let cw=rect.width/W,ch=rect.height/H;ctx.clearRect(0,0,rect.width,rect.height);ctx.fillStyle='#354a39';ctx.fillRect(0,0,rect.width,rect.height);
-for(let t of terrain){let x=t.x*cw,y=t.y*ch;ctx.fillStyle=t.k==='brush'?'#40563d':t.k==='rock'?'#4b5147':'#394e3c';ctx.fillRect(x,y,cw+.5,ch+.5);ctx.strokeStyle='#53644b55';ctx.strokeRect(x,y,cw,ch);if(t.k==='brush'){ctx.fillStyle='#263d2d';ctx.beginPath();ctx.arc(x+cw*.5,y+ch*.5,Math.min(cw,ch)*.19,0,7);ctx.fill()}}
-ctx.strokeStyle='#b5a77a55';ctx.lineWidth=Math.max(2,cw*.12);ctx.beginPath();ctx.moveTo(cw*2,ch*6);ctx.bezierCurveTo(cw*6,ch*4,cw*12,ch*8,cw*18,ch*6);ctx.stroke();base(1.2,6,'red',cw,ch);base(18.8,6,'blue',cw,ch);
-points.forEach(p=>{let x=(p.x+.5)*cw,y=(p.y+.5)*ch;ctx.fillStyle='#111a18aa';ctx.beginPath();ctx.arc(x,y,Math.min(cw,ch)*.55,0,7);ctx.fill();ctx.strokeStyle=p.owner===1?red:p.owner===2?blue:'#d8c88b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,Math.min(cw,ch)*.39,0,7);ctx.stroke();ctx.fillStyle='#e2d4a1';ctx.font='bold '+Math.max(8,cw*.25)+'px Arial';ctx.textAlign='center';ctx.fillText('◆',x,y+3);if(p.progress>0&&p.progress<1){ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(x,y,Math.min(cw,ch)*.53,-Math.PI/2,-Math.PI/2+p.progress*Math.PI*2);ctx.stroke()}});
-for(let u of state.units){if(!u.alive)continue;let x=(u.x+.5)*cw,y=(u.y+.5)*ch;ctx.fillStyle=u.team==='red'?'#ef6560':'#65b4f4';ctx.beginPath();ctx.arc(x,y,Math.max(3,Math.min(cw,ch)*.19),0,7);ctx.fill();ctx.strokeStyle='#101a1d';ctx.stroke();if(u.playerName){ctx.font='bold '+Math.max(8,cw*.22)+'px Arial';ctx.textAlign='center';ctx.lineWidth=2.5;ctx.strokeStyle='#101510';ctx.strokeText(u.playerName,x,y-Math.max(7,ch*.22));ctx.fillStyle='#ffffff';ctx.fillText(u.playerName,x,y-Math.max(7,ch*.22))}if(u.veteran){ctx.strokeStyle='#f3d58b';ctx.beginPath();ctx.arc(x,y,Math.max(4,Math.min(cw,ch)*.25),0,7);ctx.stroke()}}
-for(let b of state.bullets){ctx.strokeStyle='#f4d4a0';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo((b.x+.5)*cw,(b.y+.5)*ch);ctx.lineTo((b.tx+.5)*cw,(b.ty+.5)*ch);ctx.stroke()}
-for(let e of state.effects){ctx.strokeStyle='#f5c77a';ctx.globalAlpha=e.t*2;ctx.beginPath();ctx.arc((e.x+.5)*cw,(e.y+.5)*ch,(1-e.t/.45)*Math.min(cw,ch)*.8,0,7);ctx.stroke();ctx.globalAlpha=1}
-$('redUnits').textContent=state.units.filter(u=>u.team==='red'&&u.alive).length;$('blueUnits').textContent=state.units.filter(u=>u.team==='blue'&&u.alive).length;$('redTerritory').textContent=state.redTerritory;$('blueTerritory').textContent=state.blueTerritory;$('redScore').textContent=state.redScore;$('blueScore').textContent=state.blueScore;let total=state.redScore+state.blueScore||1;$('redScoreBar').style.width=(state.redScore/total*100)+'%';$('blueScoreBar').style.width=(state.blueScore/total*100)+'%';let m=Math.floor(state.duration/60),s=Math.floor(state.duration%60);$('clock').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');$('warNumber').textContent='#'+String(war).padStart(3,'0')}
+function draw(){
+let rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),w=Math.floor(rect.width*dpr),h=Math.floor(rect.height*dpr);
+if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ctx.setTransform(dpr,0,0,dpr,0,0);
+const cw=rect.width/W,ch=rect.height/H,m=Math.min(cw,ch);
+ctx.clearRect(0,0,rect.width,rect.height);
+// Natural battlefield ground: continuous terrain, not a tiled grid.
+let ground=ctx.createLinearGradient(0,0,rect.width,rect.height);
+ground.addColorStop(0,'#536347');ground.addColorStop(.48,'#394d38');ground.addColorStop(1,'#263d32');
+ctx.fillStyle=ground;ctx.fillRect(0,0,rect.width,rect.height);
+// Soft soil patches and vegetation clusters, placed deterministically.
+for(let i=0;i<155;i++){
+let x=((i*97+31)%997)/997*rect.width,y=((i*193+71)%991)/991*rect.height;
+let r=m*(.12+((i*13)%17)/35);
+ctx.fillStyle=i%3===0?'#172f24':i%3===1?'#78805a':'#243c2b';
+ctx.globalAlpha=i%3===1?.12:.22;ctx.beginPath();ctx.ellipse(x,y,r*1.8,r,((i%7)-3)*.16,0,Math.PI*2);ctx.fill();
+}
+ctx.globalAlpha=1;
+// Main dirt road with shoulders and wheel tracks.
+ctx.lineCap='round';ctx.beginPath();ctx.moveTo(cw*1.1,ch*6.4);ctx.bezierCurveTo(cw*4.4,ch*4.4,cw*7.1,ch*7.8,cw*10.2,ch*6.1);ctx.bezierCurveTo(cw*13.2,ch*4.4,cw*15.2,ch*7.4,cw*19,ch*5.5);
+ctx.strokeStyle='#17251c';ctx.lineWidth=ch*.92;ctx.globalAlpha=.48;ctx.stroke();ctx.globalAlpha=1;
+ctx.strokeStyle='#8a7950';ctx.lineWidth=ch*.63;ctx.stroke();
+ctx.strokeStyle='#b3a06c';ctx.lineWidth=ch*.035;ctx.setLineDash([cw*.28,cw*.2]);ctx.stroke();ctx.setLineDash([]);
+// Defensive trenches and sandbag positions.
+function trench(x,y,angle){
+ctx.save();ctx.translate(x*cw,y*ch);ctx.rotate(angle);
+ctx.fillStyle='#17261d';ctx.beginPath();ctx.roundRect(-cw*.72,-ch*.19,cw*1.44,ch*.38,ch*.12);ctx.fill();
+ctx.strokeStyle='#927e50';ctx.lineWidth=Math.max(1,m*.055);ctx.stroke();
+for(let k=-2;k<=2;k++){ctx.fillStyle='#b4a078';ctx.beginPath();ctx.ellipse(k*cw*.24,-ch*.2,cw*.12,ch*.075,0,0,Math.PI*2);ctx.fill()}
+ctx.restore();
+}
+trench(4.3,3.3,-.2);trench(7.8,8.9,.12);trench(14.9,3.2,.18);trench(15.6,9,-.2);
+// Tree clusters with layered crowns and small cast shadows.
+function tree(x,y,s){
+let px=x*cw,py=y*ch,r=m*s;
+ctx.fillStyle='#17251b88';ctx.beginPath();ctx.ellipse(px+r*.18,py+r*.42,r*.95,r*.48,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#203a29';ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#426044';ctx.beginPath();ctx.arc(px-r*.18,py-r*.18,r*.68,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#71805a';ctx.globalAlpha=.45;ctx.beginPath();ctx.arc(px-r*.22,py-r*.27,r*.28,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+ctx.strokeStyle='#14291e';ctx.lineWidth=1;ctx.stroke();
+}
+for(let i=0;i<34;i++){let x=1.5+((i*71)%173)/10,y=.5+((i*43+17)%108)/10;if((x<3.4||x>16.5)&&y>4.5&&y<7.5)continue;tree(x,y,.22+((i*7)%8)/22)}
+// Rocks and low concrete cover.
+for(let i=0;i<19;i++){let x=((i*137+53)%190)/10+.4,y=((i*59+23)%110)/10+.4;ctx.fillStyle='#26342e';ctx.beginPath();ctx.ellipse(x*cw,y*ch,m*.2,m*.12,(i%5)*.3,0,Math.PI*2);ctx.fill();ctx.fillStyle='#89907a';ctx.globalAlpha=.35;ctx.beginPath();ctx.ellipse((x-.03)*cw,(y-.04)*ch,m*.12,m*.055,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
+// Abandoned structures: concrete pads, roofs and shadows.
+function building(x,y,team){
+let px=x*cw,py=y*ch,bw=cw*1.05,bh=ch*.78;
+ctx.fillStyle='#111c18aa';ctx.fillRect(px-bw*.5+3,py-bh*.5+4,bw,bh);
+ctx.fillStyle='#777b68';ctx.fillRect(px-bw*.5,py-bh*.5,bw,bh);
+ctx.fillStyle='#a2a18a';ctx.fillRect(px-bw*.39,py-bh*.5+2,bw*.78,bh*.65);
+ctx.fillStyle='#414d43';ctx.fillRect(px-bw*.12,py-bh*.5+2,bw*.24,bh*.65);
+ctx.strokeStyle=team==='red'?'#bd5950':'#5ca7d8';ctx.lineWidth=1.2;ctx.strokeRect(px-bw*.5,py-bh*.5,bw,bh);
+}
+building(4.9,6.2,'red');building(15.2,6.4,'blue');
+// Spawn compounds with layered fortifications.
+function base(x,y,team){
+let px=x*cw,py=y*ch,col=team==='red'?'#f05b5c':'#56b7f7',dark=team==='red'?'#522d2c':'#203e50';
+ctx.save();ctx.translate(px,py);
+ctx.fillStyle='#0a120fa8';ctx.beginPath();ctx.ellipse(0,ch*.13,cw*.95,ch*.62,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle=dark;ctx.fillRect(-cw*.72,-ch*.56,cw*1.44,ch*1.12);
+ctx.strokeStyle=col;ctx.lineWidth=2;ctx.strokeRect(-cw*.72,-ch*.56,cw*1.44,ch*1.12);
+ctx.fillStyle='#a8a88d';ctx.fillRect(-cw*.47,-ch*.36,cw*.94,ch*.72);
+ctx.fillStyle='#26352d';ctx.fillRect(-cw*.12,-ch*.35,cw*.24,ch*.7);
+ctx.fillStyle=col;ctx.fillRect(-cw*.78,-ch*.7,cw*.18,ch*.22);
+ctx.fillStyle='#f0eee0';ctx.font='900 '+Math.max(9,m*.36)+'px Arial';ctx.textAlign='center';ctx.fillText(team==='red'?'RED HQ':'BLUE HQ',0,ch*.9);
+ctx.restore();
+}
+base(1.45,6,'red');base(18.55,6,'blue');
+// Objective control points as physical radar beacons.
+points.forEach((p,i)=>{
+let x=(p.x+.5)*cw,y=(p.y+.5)*ch,col=p.owner===1?red:p.owner===2?blue:'#e1c987';
+ctx.fillStyle='#0b1513a8';ctx.beginPath();ctx.ellipse(x,y+ch*.1,m*.52,m*.3,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#29372e';ctx.beginPath();ctx.arc(x,y,m*.36,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle=col;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(x,y,m*.31,0,Math.PI*2);ctx.stroke();
+ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,m*.12,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle='#f0dfad';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y-m*.5);ctx.lineTo(x,y-m*.9);ctx.stroke();
+ctx.fillStyle='#f4eedc';ctx.font='bold '+Math.max(7,m*.2)+'px Arial';ctx.textAlign='center';ctx.fillText('OBJ '+(i+1),x,y+m*.66);
+if(Math.abs(p.progress)>.01){ctx.strokeStyle=p.progress>0?red:blue;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,m*.49,-Math.PI/2,-Math.PI/2+p.progress*Math.PI*2);ctx.stroke()}
+});
+// Soldiers are now small top-down infantry silhouettes with helmets, packs and rifles.
+for(let u of state.units){
+if(!u.alive)continue;
+let x=(u.x+.5)*cw,y=(u.y+.5)*ch;
+let target=targetFor(u),angle=Math.atan2(target.y-u.y,target.x-u.x);
+let teamColor=u.team==='red'?'#f05c61':'#61baff',uniform=u.team==='red'?'#633b3c':'#31566b';
+ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+ctx.fillStyle='#07100dbb';ctx.beginPath();ctx.ellipse(0,m*.12,m*.34,m*.22,0,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle='#101b19';ctx.lineWidth=1;ctx.fillStyle=uniform;
+ctx.beginPath();ctx.roundRect(-m*.16,-m*.25,m*.32,m*.53,m*.09);ctx.fill();ctx.stroke();
+ctx.fillStyle='#b0a98b';ctx.fillRect(-m*.23,-m*.08,m*.12,m*.27);ctx.fillRect(m*.11,-m*.08,m*.12,m*.27);
+ctx.fillStyle='#202c27';ctx.fillRect(-m*.12,m*.18,m*.1,m*.18);ctx.fillRect(m*.03,m*.18,m*.1,m*.18);
+ctx.fillStyle=teamColor;ctx.beginPath();ctx.arc(0,-m*.29,m*.17,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e0d8bd';ctx.lineWidth=.8;ctx.stroke();
+ctx.fillStyle='#d5cba9';ctx.beginPath();ctx.arc(0,-m*.3,m*.105,Math.PI,Math.PI*2);ctx.fill();
+ctx.strokeStyle='#1a211e';ctx.lineWidth=Math.max(1,m*.07);ctx.beginPath();ctx.moveTo(m*.08,-m*.06);ctx.lineTo(m*.48,-m*.24);ctx.stroke();
+ctx.strokeStyle=teamColor;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-m*.19,-m*.08);ctx.lineTo(-m*.19,m*.12);ctx.stroke();
+ctx.restore();
+// Team halo and player marker.
+ctx.strokeStyle=teamColor;ctx.globalAlpha=.65;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,m*.42,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
+if(u.playerName){
+ctx.font='bold '+Math.max(8,m*.22)+'px Arial';ctx.textAlign='center';let label=u.playerName.length>13?u.playerName.slice(0,12)+'…':u.playerName;
+ctx.lineWidth=3;ctx.strokeStyle='#07100f';ctx.strokeText(label,x,y-m*.62);ctx.fillStyle='#fff';ctx.fillText(label,x,y-m*.62);
+}
+if(u.veteran){ctx.strokeStyle='#f5d78e';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,m*.53,0,Math.PI*2);ctx.stroke()}
+}
+// Projectiles, impacts and subtle muzzle/impact flashes.
+for(let b of state.bullets){ctx.strokeStyle='#ffe2a5';ctx.lineWidth=1.8;ctx.shadowColor='#ffd17c';ctx.shadowBlur=7;ctx.beginPath();ctx.moveTo((b.x+.5)*cw,(b.y+.5)*ch);ctx.lineTo((b.tx+.5)*cw,(b.ty+.5)*ch);ctx.stroke();ctx.shadowBlur=0}
+for(let e of state.effects){ctx.strokeStyle='#ffd18a';ctx.globalAlpha=Math.min(1,e.t*2.3);ctx.lineWidth=2;ctx.beginPath();ctx.arc((e.x+.5)*cw,(e.y+.5)*ch,(1-e.t/.45)*m*.95,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}
+// Tactical grid is intentionally subtle, only as a command overlay.
+ctx.strokeStyle='#d9e2c51b';ctx.lineWidth=.6;for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x*cw,0);ctx.lineTo(x*cw,rect.height);ctx.stroke()}for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(0,y*ch);ctx.lineTo(rect.width,y*ch);ctx.stroke()}
+$('redUnits').textContent=state.units.filter(u=>u.team==='red'&&u.alive).length;
+$('blueUnits').textContent=state.units.filter(u=>u.team==='blue'&&u.alive).length;
+$('redTerritory').textContent=state.redTerritory;$('blueTerritory').textContent=state.blueTerritory;
+$('redScore').textContent=state.redScore;$('blueScore').textContent=state.blueScore;
+let total=state.redScore+state.blueScore||1;$('redScoreBar').style.width=(state.redScore/total*100)+'%';$('blueScoreBar').style.width=(state.blueScore/total*100)+'%';
+let mm=Math.floor(state.duration/60),ss=Math.floor(state.duration%60);$('clock').textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');$('warNumber').textContent='#'+String(war).padStart(3,'0');
+}
 function loop(now){let dt=Math.min((now-last)/1000||0,.05)*speed;last=now;if(!paused){if(state.ended){intermission-=dt;$('countdownNumber').textContent=Math.max(0,Math.ceil(intermission));if(intermission<=0){war++;reset()}}else update(dt)}draw();requestAnimationFrame(loop)}
 $('pauseBtn').onclick=()=>{paused=!paused;$('pauseBtn').textContent=paused?'▶ REPRENDRE':'Ⅱ PAUSE'};$('speedBtn').onclick=()=>{speed=speed===1?2:speed===2?3:1;$('speedBtn').textContent='» VITESSE ×'+speed};$('restartBtn').onclick=()=>{war++;reset()};window.teamBattleSpectatorLeft=spectatorLeft;$('joinBtn').onclick=joinPlayer;$('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')joinPlayer()});$('soundBtn').onclick=()=>feed('SYSTÈME','Les effets sonores seront ajoutés dans une prochaine version.');window.addEventListener('resize',draw);reset();renderRoster();requestAnimationFrame(loop);
 })();
