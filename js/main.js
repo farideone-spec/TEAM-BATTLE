@@ -17,7 +17,7 @@ let focusCounts=new Map();
 function targetFor(u,assign=false){let enemies=state.units.filter(v=>v.team!==u.team&&v.alive),best=null,dmin=4.2;for(let e of enemies){if(e.playerId&&(focusCounts.get(e)||0)>=3)continue;let d=Math.hypot(e.x-u.x,e.y-u.y);if(d<dmin){best=e;dmin=d}}if(best){if(assign)focusCounts.set(best,(focusCounts.get(best)||0)+1);return best}let wanted=points.filter(p=>p.owner!==(u.team==='red'?1:2)).sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y));return wanted[0]||{x:u.team==='red'?18:2,y:6}}
 function end(winner){if(state.ended)return;state.ended=true;if(winner==='red')state.redScore++;else state.blueScore++;$('statusText').textContent=winner==='red'?'VICTOIRE ROUGE':'VICTOIRE BLEUE';$('phaseText').textContent='NOUVELLE GUERRE IMMINENTE';$('countdown').classList.remove('hidden');intermission=5;feed('RÉSULTAT','Victoire de la force '+(winner==='red'?'rouge':'bleue')+'. Le front est reconfiguré.')}
 function update(dt){if(state.ended)return;state.duration+=dt;state.spawnR+=dt;state.spawnB+=dt;if(state.spawnR>3.5&&state.units.filter(u=>u.team==='red'&&u.alive).length<25){spawn('red');state.spawnR=0}if(state.spawnB>3.5&&state.units.filter(u=>u.team==='blue'&&u.alive).length<25){spawn('blue');state.spawnB=0}
-focusCounts=new Map();for(let u of state.units){if(!u.alive)continue;u.cool-=dt;let t=targetFor(u,true);if(t.hp!==undefined&&Math.hypot(t.x-u.x,t.y-u.y)<3.8){if(u.cool<=0){state.bullets.push({x:u.x,y:u.y,tx:t.x,ty:t.y,target:t,shooter:u,life:.25});u.cool=u.playerId?rand(1.45,1.9):rand(.85,1.25)}continue}let dx=t.x-u.x,dy=t.y-u.y,d=Math.hypot(dx,dy)||1;u.x=clamp(u.x+dx/d*u.speed*dt,.5,19.5);u.y=clamp(u.y+dy/d*u.speed*dt,.5,11.5)}
+focusCounts=new Map();for(let u of state.units){if(!u.alive)continue;u.cool-=dt;let t=targetFor(u,true);if(t.hp!==undefined&&Math.hypot(t.x-u.x,t.y-u.y)<3.8){if(u.cool<=0){state.bullets.push({x:u.x,y:u.y,tx:t.x,ty:t.y,target:t,shooter:u,life:.25});u.cool=u.playerId?rand(1.45,1.9):rand(.85,1.25)}continue}let dx=t.x-u.x,dy=t.y-u.y,d=Math.hypot(dx,dy)||1;const boost=u.boostUntil>state.duration?1.7:1;u.x=clamp(u.x+dx/d*u.speed*boost*dt,.5,19.5);u.y=clamp(u.y+dy/d*u.speed*boost*dt,.5,11.5)}
 for(let b of state.bullets){b.life-=dt;if(b.life<=0&&!b.hit&&b.target.alive){b.hit=true;const victim=b.target.playerId?players.find(p=>p.id===b.target.playerId):null;let damage=b.target.playerId?8:17;if(b.target.playerId){if(state.duration<(b.target.shieldUntil||0))damage=0;else{if(state.duration-(b.target.damageWindowAt||0)>=1){b.target.damageWindowAt=state.duration;b.target.damageWindow=0}damage=Math.min(damage,Math.max(0,16-(b.target.damageWindow||0)));b.target.damageWindow=(b.target.damageWindow||0)+damage;b.target.lastDamageAt=state.duration}}b.target.hp=Math.max(0,b.target.hp-damage);const shooter=b.shooter&&b.shooter.playerId?players.find(p=>p.id===b.shooter.playerId):null;if(shooter){shooter.damage+=damage}if(victim)victim.hp=b.target.hp;if(b.target.hp<=0){b.target.alive=false;if(victim){victim.deaths++;victim.hp=0;b.target.respawnAt=state.duration+5;feed('JOUEUR',''+victim.name+' est neutralisé. Réapparition dans 5 secondes.')}if(shooter)shooter.kills++;state.effects.push({x:b.target.x,y:b.target.y,t:.45});if(Math.random()<.12)feed('COMBAT','Unité ennemie neutralisée.');renderLeaderboard()}}}state.bullets=state.bullets.filter(b=>b.life>0);
 for(let p of points){let r=state.units.filter(u=>u.alive&&u.team==='red'&&Math.hypot(u.x-p.x,u.y-p.y)<1.1).length,b=state.units.filter(u=>u.alive&&u.team==='blue'&&Math.hypot(u.x-p.x,u.y-p.y)<1.1).length;if(r>b&&r){p.progress=clamp(p.progress+dt*.14,-1,1);if(p.progress>=1&&p.owner!==1){p.owner=1;p.progress=0;feed('ROUGE','Position stratégique capturée.')}}else if(b>r&&b){p.progress=clamp(p.progress-dt*.14,-1,1);if(p.progress<=-1&&p.owner!==2){p.owner=2;p.progress=0;feed('BLEU','Position stratégique capturée.')}}}
 state.redTerritory=points.filter(p=>p.owner===1).length;state.blueTerritory=points.filter(p=>p.owner===2).length;for(const unit of state.units){if(unit.alive&&unit.playerId&&unit.hp<unit.maxHp&&state.duration-(unit.lastDamageAt||-99)>=5){unit.hp=Math.min(unit.maxHp,unit.hp+3.5*dt);const owner=players.find(p=>p.id===unit.playerId);if(owner)owner.hp=unit.hp}}for(const dead of state.units){if(!dead.alive&&dead.playerId&&dead.respawnAt&&state.duration>=dead.respawnAt){const owner=players.find(p=>p.id===dead.playerId);dead.respawnAt=0;if(owner){spawn(owner.team,owner);feed('RENFORT',owner.name+' revient au combat.')}}}state.units=state.units.filter(u=>u.alive||!u.playerId||u.respawnAt>state.duration);state.effects.forEach(e=>e.t-=dt);state.effects=state.effects.filter(e=>e.t>0);
@@ -142,6 +142,61 @@ let total=state.redScore+state.blueScore||1;$('redScoreBar').style.width=(state.
 let mm=Math.floor(state.duration/60),ss=Math.floor(state.duration%60);$('clock').textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');$('warNumber').textContent='#'+String(war).padStart(3,'0');
 }
 
+let audioEnabled=false,audioContext=null,comboTrail=[];
+function playSound(kind='click'){
+ if(!audioEnabled)return;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  audioContext=audioContext||new AC();if(audioContext.state==='suspended')audioContext.resume();
+  const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain();
+  osc.connect(gain);gain.connect(audioContext.destination);
+  const profiles={click:[520,.07,'sine'],grenade:[115,.32,'sawtooth'],drone:[190,.5,'triangle'],nuke:[58,1.05,'sawtooth'],supply:[660,.28,'sine'],combo:[880,.7,'triangle'],alert:[420,.18,'square']};
+  const p=profiles[kind]||profiles.click;osc.type=p[2];osc.frequency.setValueAtTime(p[0],now);osc.frequency.exponentialRampToValueAtTime(Math.max(28,p[0]*.42),now+p[1]);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(kind==='nuke'?.22:.09,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+p[1]);
+  osc.start(now);osc.stop(now+p[1]+.02);
+ }catch(e){}
+}
+function impactFlash(kind){
+ const wrap=document.querySelector('.canvas-wrap');if(wrap){wrap.classList.remove('impact');void wrap.offsetWidth;wrap.classList.add('impact')}
+ const btn=document.querySelector('[data-gift="'+kind+'"]');if(btn){btn.classList.remove('triggered');void btn.offsetWidth;btn.classList.add('triggered')}
+}
+function addLiveComment(author,message,kind=''){
+ const box=$('commentFeed');if(!box)return;
+ const empty=box.querySelector('.comment-empty');if(empty)empty.remove();
+ const row=document.createElement('div');row.className='live-comment '+kind;
+ const who=document.createElement('b');who.textContent=author;
+ const body=document.createElement('span');body.textContent=message;
+ row.append(who,body);box.append(row);while(box.children.length>12)box.firstElementChild.remove();box.scrollTop=box.scrollHeight;
+}
+function commentCommand(raw){
+ const value=raw.trim().toLowerCase().replace(/\s+/g,' ');
+ if(!value)return;
+ addLiveComment('SPECTATEUR',raw,'command');
+ const commands={'!grenade':'grenade','!drone':'drone','!nuke':'nuke','!soin':'supply'};
+ if(commands[value]){
+  activateGift(commands[value]);comboTrail.push({cmd:value,time:Date.now()});comboTrail=comboTrail.filter(x=>Date.now()-x.time<15000).slice(-3);
+  if(comboTrail.length===3&&comboTrail.map(x=>x.cmd).join('|')==='!grenade|!drone|!nuke'){
+   const team=players.filter(p=>p.team==='red').length<=players.filter(p=>p.team==='blue').length?'red':'blue';
+   const target=state.units.find(u=>u.alive&&u.team!==(team))||{x:team==='red'?14:6,y:6};
+   state.effects.push({x:target.x,y:target.y,t:3.4,type:'nuke',radius:6.5});
+   $('comboMessage').textContent='OPÉRATION TITAN ACTIVÉE — combo parfait ! La frappe ultime déferle sur le front.';
+   $('comboMessage').classList.add('active');playSound('combo');impactFlash('nuke');
+   addLiveComment('SYSTÈME','COMBO TITAN DÉBLOQUÉ : GRENADE + DRONE + NUCLÉAIRE !','combo');
+   feed('OPÉRATION TITAN','Combo de commentaires réussi : frappe ultime déclenchée.');
+   activateGift('nuke');comboTrail=[];
+  }
+  return;
+ }
+ if(value==='!attaque'){
+  const redCount=players.filter(p=>p.team==='red').length,blueCount=players.filter(p=>p.team==='blue').length,team=redCount<=blueCount?'red':'blue';
+  state.units.filter(u=>u.alive&&u.team===team).forEach(u=>u.boostUntil=state.duration+8);
+  state.effects.push({x:team==='red'?3:17,y:6,t:1.8,type:'supply',radius:4});
+  $('comboMessage').textContent='ORDRE D’ASSAUT — vitesse alliée augmentée pendant 8 secondes.';
+  playSound('alert');feed('COMMENTAIRE','Ordre d’assaut transmis à la force '+team+'.');return;
+ }
+ addLiveComment('SYSTÈME','Commande inconnue. Essaie !grenade, !drone, !nuke, !soin ou !attaque.');
+}
+
 function activateGift(type){
  const redCount=players.filter(p=>p.team==='red').length,blueCount=players.filter(p=>p.team==='blue').length;
  const team=redCount<=blueCount?'red':'blue',enemy=team==='red'?'blue':'red',teamUnits=state.units.filter(u=>u.alive&&u.team===team),enemyUnits=state.units.filter(u=>u.alive&&u.team===enemy);
@@ -155,12 +210,14 @@ function activateGift(type){
   state.effects.push({x:center.x,y:center.y,t:type==='nuke'?2.8:1.4,type:type,radius});
   if(type==='drone'){for(let i=0;i<3;i++)state.effects.push({x:clamp(center.x+rand(-1.5,1.5),.5,19.5),y:clamp(center.y+rand(-1.3,1.3),.5,11.5),t:1.1,type:'blast',radius:1.2})}
   const label=type==='grenade'?'Grenade':type==='drone'?'Frappe du drone':'DRONE NUCLÉAIRE';
+  playSound(type);impactFlash(type);
   $('giftMessage').textContent=label+' déclenché pour la force '+(team==='red'?'ROUGE':'BLEUE')+' · '+hits+' neutralisation(s).';
   feed('CADEAU',label+' offert à la force '+team+'.');
  }else if(type==='supply'){
   let healed=0;
   for(const u of teamUnits){if(u.playerId){const old=u.hp;u.hp=Math.min(u.maxHp,u.hp+65);const owner=players.find(p=>p.id===u.playerId);if(owner)owner.hp=u.hp;if(u.hp>old)healed++}u.shieldUntil=Math.max(u.shieldUntil||0,state.duration+5)}
   state.effects.push({x:team==='red'?3:17,y:6,t:1.4,type:'supply',radius:4});
+  playSound('supply');impactFlash('supply');
   $('giftMessage').textContent='Ravitaillement livré : soins et bouclier temporaire pour la force '+(team==='red'?'ROUGE':'BLEUE')+'.';
   feed('CADEAU','Ravitaillement et boucliers distribués à la force '+team+'.');
  }
@@ -168,5 +225,6 @@ function activateGift(type){
 }
 
 function loop(now){let dt=Math.min((now-last)/1000||0,.05)*speed;last=now;if(!paused){if(state.ended){intermission-=dt;$('countdownNumber').textContent=Math.max(0,Math.ceil(intermission));if(intermission<=0){war++;reset()}}else update(dt)}draw();requestAnimationFrame(loop)}
-$('pauseBtn').onclick=()=>{paused=!paused;$('pauseBtn').textContent=paused?'▶ REPRENDRE':'Ⅱ PAUSE'};$('speedBtn').onclick=()=>{speed=speed===1?2:speed===2?3:1;$('speedBtn').textContent='» VITESSE ×'+speed};$('restartBtn').onclick=()=>{war++;reset()};window.teamBattleSpectatorLeft=spectatorLeft;$('joinBtn').onclick=joinPlayer;document.querySelectorAll('[data-gift]').forEach(btn=>btn.addEventListener('click',()=>activateGift(btn.dataset.gift)));$('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')joinPlayer()});$('soundBtn').onclick=()=>feed('SYSTÈME','Les effets sonores seront ajoutés dans une prochaine version.');window.addEventListener('resize',draw);reset();renderRoster();renderLeaderboard();requestAnimationFrame(loop);
+$('pauseBtn').onclick=()=>{paused=!paused;$('pauseBtn').textContent=paused?'▶ REPRENDRE':'Ⅱ PAUSE'};$('speedBtn').onclick=()=>{speed=speed===1?2:speed===2?3:1;$('speedBtn').textContent='» VITESSE ×'+speed};$('restartBtn').onclick=()=>{war++;reset()};window.teamBattleSpectatorLeft=spectatorLeft;$('joinBtn').onclick=joinPlayer;document.querySelectorAll('[data-gift]').forEach(btn=>btn.addEventListener('click',()=>activateGift(btn.dataset.gift)));$('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')joinPlayer()});$('soundBtn').onclick=()=>{audioEnabled=!audioEnabled;$('soundBtn').textContent=audioEnabled?'♫ ON':'♫';$('soundBtn').classList.toggle('sound-active',audioEnabled);if(audioEnabled){playSound('alert');feed('AUDIO','Ambiance sonore activée.')}else feed('AUDIO','Ambiance sonore coupée.')};
+$('commentForm').addEventListener('submit',e=>{e.preventDefault();const input=$('commentInput'),value=input.value.trim();if(!value)return;commentCommand(value);input.value='';});window.addEventListener('resize',draw);reset();renderRoster();renderLeaderboard();requestAnimationFrame(loop);
 })();
