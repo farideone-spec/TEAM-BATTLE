@@ -166,6 +166,7 @@ function activateGift(type){
  }
  renderLeaderboard();
 }
-\nfunction loop(now){let dt=Math.min((now-last)/1000||0,.05)*speed;last=now;if(!paused){if(state.ended){intermission-=dt;$('countdownNumber').textContent=Math.max(0,Math.ceil(intermission));if(intermission<=0){war++;reset()}}else update(dt)}draw();requestAnimationFrame(loop)}
+
+function loop(now){let dt=Math.min((now-last)/1000||0,.05)*speed;last=now;if(!paused){if(state.ended){intermission-=dt;$('countdownNumber').textContent=Math.max(0,Math.ceil(intermission));if(intermission<=0){war++;reset()}}else update(dt)}draw();requestAnimationFrame(loop)}
 $('pauseBtn').onclick=()=>{paused=!paused;$('pauseBtn').textContent=paused?'▶ REPRENDRE':'Ⅱ PAUSE'};$('speedBtn').onclick=()=>{speed=speed===1?2:speed===2?3:1;$('speedBtn').textContent='» VITESSE ×'+speed};$('restartBtn').onclick=()=>{war++;reset()};window.teamBattleSpectatorLeft=spectatorLeft;$('joinBtn').onclick=joinPlayer;document.querySelectorAll('[data-gift]').forEach(btn=>btn.addEventListener('click',()=>activateGift(btn.dataset.gift)));$('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')joinPlayer()});$('soundBtn').onclick=()=>feed('SYSTÈME','Les effets sonores seront ajoutés dans une prochaine version.');window.addEventListener('resize',draw);reset();renderRoster();renderLeaderboard();requestAnimationFrame(loop);
 })();
