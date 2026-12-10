@@ -133,3 +133,25 @@ footer{padding:22px 2px 28px;font-size:8px}
 .gift-btn.supply{border-color:#477d69}
 .gift-message{margin-top:11px;padding:9px 10px;border-radius:5px;background:#0a1419;color:#e8d29a;font-size:9px;min-height:31px}
 @media(max-width:520px){.gift-panel{padding:13px}.gift-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gift-btn{padding:12px 5px}}
+
+/* LIVE command center, comment stream and combo alerts */
+.live-chat-panel{margin-top:16px;padding:18px;background:linear-gradient(145deg,#17242b,#0e171d);border:1px solid #3d5963;border-radius:9px;box-shadow:0 10px 28px #0003}
+.comment-feed{height:150px;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:10px;background:#091217;border:1px solid #2d4149;border-radius:6px}
+.comment-empty{color:#71838c;font-size:9px;margin:auto}
+.live-comment{font-size:9px;line-height:1.5;padding:7px 9px;border-left:2px solid #d8bd78;background:#142128;border-radius:3px;animation:commentIn .22s ease-out}
+.live-comment b{color:#e5c77e;margin-right:7px}
+.live-comment.command{border-left-color:#75e0a5}.live-comment.combo{border-left-color:#ff9c54;background:#30241b}
+.comment-form{display:flex;gap:8px;margin-top:9px}
+.comment-form input{flex:1;min-width:0;background:#091116;border:1px solid #3a4d54;border-radius:6px;padding:12px;color:var(--text);font:11px Inter}
+.comment-form button{background:linear-gradient(135deg,#e4c982,#b9944d);border:0;border-radius:6px;padding:0 16px;color:#101820;font-size:9px;font-weight:900}
+.combo-hint,.combo-message{font-size:8px;line-height:1.5;margin-top:9px;color:#9aabb2}
+.combo-message{padding:8px 10px;background:#101b20;border:1px solid #334750;border-radius:5px;color:#e4cb8c}
+.combo-message.active{border-color:#a76e3f;color:#ffd09a;animation:alertGlow .8s ease-in-out 3}
+.sound-active{color:#8ce8b2!important;border-color:#6bc998!important;box-shadow:0 0 14px #6bc99844}
+.canvas-wrap.impact{animation:screenImpact .38s ease-out}
+.gift-btn.triggered{animation:giftPulse .55s ease-out}
+@keyframes commentIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes alertGlow{50%{box-shadow:0 0 18px #ff9b4c55}}
+@keyframes screenImpact{0%{transform:translate(0)}20%{transform:translate(-3px,2px)}45%{transform:translate(3px,-2px)}70%{transform:translate(-2px,1px)}100%{transform:translate(0)}}
+@keyframes giftPulse{50%{filter:brightness(1.8);transform:scale(1.035)}}
+@media(max-width:520px){.live-chat-panel{padding:13px}.comment-feed{height:135px}.comment-form button{padding:0 11px}}
