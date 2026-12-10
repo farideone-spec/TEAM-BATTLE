@@ -104,3 +104,18 @@ footer{padding:22px 2px 28px;font-size:8px}
  .map-legend{gap:4px;font-size:5px}
  .battle-footer>span{font-size:5px}
 }
+
+/* Player health + competitive leaderboard */
+.leaderboard-panel{margin-top:16px;padding:18px;background:linear-gradient(145deg,#17242b,#0e171d);border:1px solid #31434b;border-radius:9px;box-shadow:0 10px 28px #0003}
+.leaderboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:13px}
+.leader-team{background:#0b1419;border:1px solid #34464d;border-radius:7px;padding:12px;min-width:0}
+.leader-team h3{font:800 10px Inter,sans-serif;letter-spacing:1px;margin:0 0 10px}
+.red-leader h3{color:var(--red)}.blue-leader h3{color:var(--blue)}
+.leader-list{display:flex;flex-direction:column;gap:7px}
+.leader-row{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 7px;align-items:center;padding:8px;background:#142129;border-radius:5px;border-left:2px solid #d7b66b}
+.leader-rank{grid-row:span 2;color:var(--gold);font:900 16px "Barlow Condensed";text-align:center}
+.leader-name{font-size:10px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leader-row small{font-size:8px;color:#91a2aa}
+.leader-empty{font-size:9px;color:#82939d;padding:9px 2px}
+.leader-note{font-size:8px;line-height:1.6;color:#82939d;margin:12px 0 0}
+@media(max-width:520px){.leaderboard-panel{padding:13px}.leaderboard-grid{gap:7px}.leader-team{padding:9px}.leader-team h3{font-size:8px}.leader-row{grid-template-columns:23px minmax(0,1fr);padding:7px 5px}.leader-name{font-size:9px}.leader-row small{font-size:7px}}
